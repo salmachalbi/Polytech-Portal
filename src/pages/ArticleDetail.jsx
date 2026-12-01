@@ -1,32 +1,115 @@
+
 import React, { useState, useEffect } from 'react';
-// TODO Volet 1 & 2 - Etape 4A : Importer { useParams, useNavigate, Link } depuis 'react-router-dom' et api depuis '../services/api'
-import { Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import api from '../services/api';
 
 export default function ArticleDetail() {
-  // TODO 1 : Extraire { id } avec useParams()
-  const id = 1;
+  // 1. Lire le segment :id dans l'URL
+  // Exemple : /articles/2 -> id = "2"
+  const { id } = useParams();
+
+  const navigate = useNavigate();
+
   const [article, setArticle] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // TODO 2 : Charger l'article avec api.get('/articles/' + id) dans useEffect
+  // Nouvel état pour la suppression
+  const [deleting, setDeleting] = useState(false);
 
-  if (!article) {
-    return (
-      <div style={{ background: '#fef2f2', padding: '20px', borderRadius: '8px', color: '#b91c1c' }}>
-        <h3>Chargement ou article #{id} non charge...</h3>
-        <Link to="/articles" style={{ color: '#2563eb', display: 'inline-block', marginTop: '10px' }}>&larr; Retour au catalogue</Link>
-      </div>
+  // 2. Récupérer un article précis depuis le Backend
+  useEffect(() => {
+    async function fetchOne() {
+      try {
+        const res = await api.get(`/articles/${id}`);
+
+        setArticle(res.data);
+      } catch (err) {
+        console.error('Erreur lors du chargement de l’article :', err);
+        setArticle(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchOne();
+  }, [id]);
+
+  // 3. Gestion de la suppression DELETE
+  const handleDelete = async () => {
+    const confirmation = window.confirm(
+      'Voulez-vous vraiment supprimer cet article ?'
     );
+
+    if (!confirmation) return;
+
+    try {
+      setDeleting(true);
+
+      // Envoyer la requête DELETE au serveur Express
+      await api.delete(`/articles/${id}`);
+
+      alert('Article supprimé avec succès !');
+
+      // Redirection vers la liste des articles
+      navigate('/articles');
+
+    } catch (err) {
+      console.error('Erreur lors de la suppression :', err);
+      alert('Erreur lors de la suppression de l’article.');
+
+      setDeleting(false);
+    }
+  };
+
+  // 4. Gestion du chargement
+  if (loading) {
+    return <p>Chargement...</p>;
   }
 
+  // 5. Gestion de l'article introuvable
+  if (!article) {
+    return <p>Article introuvable.</p>;
+  }
+
+  // 6. Affichage des détails de l'article
   return (
-    <article style={{ background: 'white', padding: '28px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+    <article
+      style={{
+        background: 'white',
+        padding: '24px',
+        borderRadius: '12px',
+      }}
+    >
       <span className="badge">{article.categorie}</span>
-      <h1 style={{ fontSize: '1.8rem', margin: '12px 0 8px' }}>{article.titre}</h1>
-      <p style={{ color: '#64748b', marginBottom: '20px' }}>Par <strong>{article.auteur}</strong> &bull; ID #{article.id}</p>
-      <p style={{ lineHeight: 1.7, color: '#1e293b' }}>{article.contenu}</p>
-      <div style={{ marginTop: '24px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
-        <Link to="/articles" style={{ color: '#2563eb', fontWeight: '600', textDecoration: 'none' }}>&larr; Retour a la liste</Link>
-      </div>
+
+      <h1>{article.titre}</h1>
+
+      <p>{article.contenu}</p>
+
+      <br />
+
+      <Link to="/articles">
+        &larr; Retour à la liste
+      </Link>
+
+      <br /><br />
+
+      {/* Bouton Supprimer */}
+      <button
+        onClick={handleDelete}
+        disabled={deleting}
+        style={{
+          backgroundColor: '#dc2626',
+          color: 'white',
+          padding: '10px 18px',
+          border: 'none',
+          borderRadius: '6px',
+          cursor: 'pointer',
+        }}
+      >
+        {deleting ? 'Suppression...' : 'Supprimer l’article'}
+      </button>
+
     </article>
   );
 }
